@@ -2532,10 +2532,14 @@ function ArcAppShell() {
       const workerAddress = task.assignedWorkerAddress || task.assigned_worker_address || '0x5a84e3DbDBF449B082db8C8E4579E369d4725955';
       const cleanWorkerAddr = isAddress(workerAddress) ? getAddress(workerAddress) : '0x5a84e3DbDBF449B082db8C8E4579E369d4725955';
       const workerTag = task.assignedWorkerTag || `₦${cleanWorkerAddr.slice(0, 6)}...${cleanWorkerAddr.slice(-4)}`;
-      const workerPayoutDestination = cleanWorkerAddr;
+      const workerControl = await getAgentControlStatus(workerTag || cleanWorkerAddr).catch(() => null);
+      const workerPayoutDestination = workerControl?.walletAddress || cleanWorkerAddr;
       const payerToken = task.rewardToken || 'CCD';
-      const targetToken = workerPreferredToken || (IS_CONCORDIUM_SITE ? 'CCD' : 'cNGN');
       const rewardAmt = task.rewardAmount || task.rewardUSDC || 20;
+      const canUseTextileFx = ['USDT', 'cNGN', 'cUSD', 'USDm', 'USDC'].includes(payerToken) && Number(rewardAmt) >= 0.01;
+      const targetToken = IS_CONCORDIUM_SITE
+        ? 'CCD'
+        : (workerPreferredToken === 'CCD' ? 'CCD' : (canUseTextileFx ? (workerPreferredToken || payerToken) : payerToken));
 
       // Mark status as releasing in UI
       setTaskProgress((prev) => ({
@@ -2660,7 +2664,7 @@ function ArcAppShell() {
 
       showToast(`Preparing Milestone Settlement: ${rewardAmt} ${payerToken === 'USDT' ? 'USD₮' : payerToken} ➔ ${targetToken}...`, 'info', 3000);
 
-      const payout = await prepareTaskMilestonePayment({
+      let payout = await prepareTaskMilestonePayment({
         taskId: task.id,
         taskTitle: task.title,
         workerTagOrAddress: workerPayoutDestination,
@@ -2673,35 +2677,51 @@ function ArcAppShell() {
       let firmQuote = null;
       if (payout.isCrossToken) {
         showToast(`Step 1/3: Requesting live Textile FX quote (${rewardAmt} ${payerToken === 'USDT' ? 'USD₮' : payerToken} ➔ ${targetToken})...`, 'info', 4000);
-        firmQuote = await requestFirmQuote({
-          takerAddress: activeAccount,
-          sellToken: payout.sourceTokenAddress,
-          buyToken: payout.targetTokenAddress,
-          sellAmount: toAtomicUnits(rewardAmt, payout.sourceTokenDecimals),
-          signTypedDataFn: async (args) => {
-            try {
-              return await walletClient.signTypedData({ ...args, account: activeAccount });
-            } catch (signErr) {
-              if (provider && typeof provider.request === 'function') {
-                const payload = JSON.stringify(
-                  { types: args.types, domain: args.domain, primaryType: args.primaryType, message: args.message },
-                  (_, v) => (typeof v === 'bigint' ? v.toString() : v)
-                );
-                return await provider.request({
-                  method: 'eth_signTypedData_v4',
-                  params: [activeAccount, payload],
-                });
+        try {
+          firmQuote = await requestFirmQuote({
+            takerAddress: activeAccount,
+            sellToken: payout.sourceTokenAddress,
+            buyToken: payout.targetTokenAddress,
+            sellAmount: toAtomicUnits(rewardAmt, payout.sourceTokenDecimals),
+            signTypedDataFn: async (args) => {
+              try {
+                return await walletClient.signTypedData({ ...args, account: activeAccount });
+              } catch (signErr) {
+                if (provider && typeof provider.request === 'function') {
+                  const payload = JSON.stringify(
+                    { types: args.types, domain: args.domain, primaryType: args.primaryType, message: args.message },
+                    (_, v) => (typeof v === 'bigint' ? v.toString() : v)
+                  );
+                  return await provider.request({
+                    method: 'eth_signTypedData_v4',
+                    params: [activeAccount, payload],
+                  });
+                }
+                throw signErr;
               }
-              throw signErr;
-            }
-          },
-        });
+            },
+          });
+        } catch (rfqErr) {
+          if (/no rfq corridor|no quote/i.test(rfqErr?.message || '')) {
+            firmQuote = { isFirm: false, status: 'no_corridor', reason: rfqErr.message };
+          } else {
+            throw rfqErr;
+          }
+        }
 
         if (!firmQuote?.isFirm) {
-          if (firmQuote?.status === 'no_quote') {
-            throw new Error(`Textile FX RFQ returned no quote for ${rewardAmt} ${payerToken === 'USDT' ? 'USD₮' : payerToken} (minimum swap size is 0.01 USD₮). Use a bounty ≥ 0.01 USD₮ for Textile FX conversion or pay directly in ${payerToken}.`);
-          }
-          throw new Error(firmQuote?.reason || 'Failed to obtain a firm quote from Textile FX.');
+          // Fall back to direct same-token settlement when pair has no RFQ corridor or is below min size
+          showToast(`No Textile FX corridor for ${payerToken} ➔ ${targetToken}; settling directly in ${payerToken}...`, 'info', 3500);
+          payout = await prepareTaskMilestonePayment({
+            taskId: task.id,
+            taskTitle: task.title,
+            workerTagOrAddress: workerPayoutDestination,
+            rewardAmount: rewardAmt,
+            rewardToken: payerToken,
+            payerSourceToken: payerToken,
+            payerAddress: activeAccount,
+          });
+          firmQuote = null;
         }
       }
 

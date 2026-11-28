@@ -40,6 +40,20 @@ export async function estimateTransferFee() {
 
 let activeWalletProvider = null;
 
+// Collect EIP-6963 announced providers so wallets work even when window.ethereum is absent
+const eip6963Providers = [];
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  try {
+    window.addEventListener('eip6963:announceProvider', (event) => {
+      const p = event?.detail?.provider;
+      if (p && !eip6963Providers.includes(p)) {
+        eip6963Providers.push(p);
+      }
+    });
+    window.dispatchEvent(new Event('eip6963:requestProvider'));
+  } catch {}
+}
+
 export function setActiveWalletProvider(provider) {
   activeWalletProvider = provider || null;
 }
@@ -126,8 +140,23 @@ export function getEthereumProvider(preferredType, accountAddress) {
     return wrapSafeProvider(window.ethereum.providers[0]);
   }
 
-  // Single provider fallback
-  return wrapSafeProvider(window.ethereum || null);
+  // Single provider fallback (window.ethereum or EIP-6963 announced providers)
+  if (window.ethereum) return wrapSafeProvider(window.ethereum);
+  if (eip6963Providers.length > 0) {
+    if (accountAddress) {
+      const matched = eip6963Providers.find((p) => {
+        try {
+          const sel = (p.selectedAddress || p.address || '').toLowerCase();
+          return sel && sel === accountAddress.toLowerCase();
+        } catch {
+          return false;
+        }
+      });
+      if (matched) return wrapSafeProvider(matched);
+    }
+    return wrapSafeProvider(eip6963Providers[0]);
+  }
+  return null;
 }
 
 export async function connectWallet(preferredType) {

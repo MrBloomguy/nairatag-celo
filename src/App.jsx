@@ -2635,7 +2635,19 @@ function ArcAppShell() {
         return;
       }
 
-      const provider = getEthereumProvider(null, walletAddress);
+      let provider = getEthereumProvider(null, walletAddress);
+      if (!provider) {
+        const matchedPrivy =
+          privyWalletsRef.current?.find((w) => w?.address?.toLowerCase() === walletAddress.toLowerCase()) ||
+          privyWalletsRef.current?.[0];
+        if (matchedPrivy && typeof matchedPrivy.getEthereumProvider === 'function') {
+          const privyProv = await matchedPrivy.getEthereumProvider().catch(() => null);
+          if (privyProv) {
+            setActiveWalletProvider(privyProv);
+            provider = getEthereumProvider(null, walletAddress);
+          }
+        }
+      }
       if (!provider) {
         throw new Error('No EVM wallet provider detected. Please connect MetaMask, Rabby, or MiniPay.');
       }

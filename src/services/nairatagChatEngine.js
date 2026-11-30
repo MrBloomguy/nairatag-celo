@@ -873,6 +873,77 @@ export async function processNairaTagChatMessage({
   }
 
   // ──────────────────────────────────────────────────────────────────────────
+  // 10B. AGENT VTU (AIRTIME / DATA) & AGENT TICKETS CONVERSATIONAL ROUTING
+  // ──────────────────────────────────────────────────────────────────────────
+  const isVtuIntent = /\b(airtime|recharge|top\s?up|data\s?bundle|data\s?plan|mtn|airtel|glo|9mobile)\b/i.test(cleanPrompt);
+  if (isVtuIntent) {
+    const phoneMatch = cleanPrompt.match(/(?:\+?234|0)[789][01]\d{8}/);
+    const netMatch = cleanPrompt.match(/\b(mtn|airtel|glo|9mobile|etisalat)\b/i);
+    const amtMatch = cleanPrompt.match(/(?:₦|ngn\s*)?(\d{2,6})/i);
+    const phone = phoneMatch ? phoneMatch[0] : null;
+    const network = netMatch ? netMatch[1].toUpperCase() : 'MTN';
+    const amountNgn = amtMatch ? Number(amtMatch[1]) : 500;
+    const isData = /\b(data|mb|gb)\b/i.test(cleanPrompt);
+
+    return {
+      reply:
+        `### AgentVTU · ${network} ${isData ? 'Data Bundle' : 'Airtime'}\n\n` +
+        `- **Network**: ${network}\n` +
+        `- **Recipient**: ${phone || '_Provide 11-digit Nigerian phone number (e.g. 08031234567)_'}\n` +
+        `- **Amount**: ₦${amountNgn.toLocaleString()}\n` +
+        `- **Payment & Policy**: Celo x402 v2 (\`USDC\` / \`USDT\` / \`USAT\` / \`cNGN\` Permit2) governed by **Agent Vault** spending rules.\n\n` +
+        `Use the **AgentVTU & AgentTickets** panel in the Vault tab (or \`POST /api/vtu\`) to execute with real VTpass fulfilment and x402 settlement.`,
+      widget: {
+        type: 'vtu_checkout_preview',
+        capability: isData ? 'data.purchase' : 'airtime.purchase',
+        title: `AgentVTU · ${network} ${isData ? 'Data' : 'Airtime'}`,
+        badge: 'x402 v2 + Agent Vault',
+        network,
+        phone,
+        amountNgn,
+        endpoint: '/api/vtu',
+      },
+      agentTag: activeAgent.tag,
+      agentName: activeAgent.name,
+      avatar: activeAgent.avatar,
+    };
+  }
+
+  const isTicketIntent = /\b(ticket|tickets|concert|afrobeats|festival|conference|event|match)\b/i.test(cleanPrompt);
+  if (isTicketIntent) {
+    const qtyMatch = cleanPrompt.match(/\b(\d+|one|two|three|four)\s+tickets?\b/i);
+    const wordMap = { one: 1, two: 2, three: 3, four: 4 };
+    const qtyRaw = qtyMatch?.[1]?.toLowerCase();
+    const quantity = qtyRaw ? (wordMap[qtyRaw] || Number(qtyRaw) || 1) : 2;
+    const budgetMatch = cleanPrompt.match(/(?:under|below|max|budget|₦)\s*₦?\s*([\d,]+)/i);
+    const maxTotalNgn = budgetMatch ? Number(budgetMatch[1].replace(/,/g, '')) : 40000;
+    const cityMatch = cleanPrompt.match(/\bin\s+([A-Za-z]+)\b/i);
+    const city = cityMatch ? cityMatch[1] : 'Lagos';
+
+    return {
+      reply:
+        `### AgentTickets · Event Discovery (${city})\n\n` +
+        `- **Quantity**: ${quantity} ticket(s)\n` +
+        `- **Budget Cap**: Under ₦${maxTotalNgn.toLocaleString()}\n` +
+        `- **Workflow**: \`tickets.search\` → \`tickets.reserve\` (timed hold) → **Agent Vault** spending check → **Celo x402 v2** settlement → \`tickets.purchase\` QR issuance.\n\n` +
+        `Open the **AgentVTU & AgentTickets** panel in the Vault tab (or \`GET /api/tickets?city=${encodeURIComponent(city)}&maxTotalNgn=${maxTotalNgn}\`) to inspect live availability and reserve.`,
+      widget: {
+        type: 'ticket_discovery_preview',
+        capability: 'tickets.search',
+        title: `AgentTickets · ${city}`,
+        badge: 'x402 v2 + Agent Vault',
+        city,
+        quantity,
+        maxTotalNgn,
+        endpoint: '/api/tickets',
+      },
+      agentTag: activeAgent.tag,
+      agentName: activeAgent.name,
+      avatar: activeAgent.avatar,
+    };
+  }
+
+  // ──────────────────────────────────────────────────────────────────────────
   // 11. PROTOCOL OVERVIEW & CAPABILITIES (ChatGPT / Claude Caliber)
   // ──────────────────────────────────────────────────────────────────────────
   if (lowerPrompt.includes('who are you') || lowerPrompt.includes('what is nairatag') || lowerPrompt.includes('what can you do') || lowerPrompt.includes('help')) {

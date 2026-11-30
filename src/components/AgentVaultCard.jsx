@@ -49,6 +49,7 @@ import {
   OFFICIAL_AGENT_WALLET,
   CELO_ATTRIBUTION_TAG,
 } from '../config/celo.js';
+import AgentServicesX402Panel from './AgentServicesX402Panel.jsx';
 
 // Pre-packaged merchant e-commerce cart presets
 const MERCHANT_PRESETS = [
@@ -286,6 +287,9 @@ export default function AgentVaultCard({ walletAddress, onConnectWallet }) {
           </span>
         </div>
       </div>
+
+      {/* Live AgentVTU + AgentTickets + Agent Vault x402 v2 Panel */}
+      <AgentServicesX402Panel userTag={walletAddress ? `₦${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}` : '₦NAIRATAG'} />
 
       {/* Intro Description */}
       <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-color, #e5e7eb)' }}>

@@ -170,3 +170,48 @@ Self Agent ID (`SelfAgentRegistry`: `0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`
 
 ## 📄 License
 MIT © NairaTag Protocol
+
+
+---
+
+## NairaTag AgentVTU + AgentTickets — Agent Vault / x402
+
+### Architecture
+```text
+NairaTag Official Agent (₦NAIRATAG · ERC-8004 #10078)
+  │
+  ├── AgentVTU (airtime.purchase, data.purchase) ──► VTpass Adapter (api/vtu.js)
+  ├── AgentTickets (tickets.search, reserve, purchase) ──► Ticket Provider (api/tickets.js)
+  └── Shared Purchase Orchestrator (src/services/paidServiceOrchestrator.js)
+        ├── Agent Vault (api/agent-vault.js · credential placeholders, spending rules, pay_request)
+        ├── Celo x402 v2 (@x402/core, @x402/evm, @x402/fetch · api.x402.celo.org)
+        │     ├── USDC / USDT / USAT (EIP-3009)
+        │     └── cNGN (Permit2, 6 decimals, one-time approval)
+        └── Transaction & Fulfilment Ledger (durablePaymentStore.js)
+```
+
+### Existing NairaTag Components Reused
+- Official `₦NAIRATAG` agent & chat orchestrator (`src/services/nairatagChatEngine.js`)
+- ERC-8004 identity & agent card (`api/agent-card.js`, Token `#10078`)
+- Self Agent ID & Altana smart wallets (`src/services/selfAgentIdService.js`, `src/services/altanaWalletService.js`)
+- Atomic x402 replay protection (`src/services/durablePaymentStore.js`)
+
+### Environment Variables
+See `.env.example` for required server-side variables:
+- **x402 v2**: `X402_NETWORK=eip155:42220`, `X402_FACILITATOR_URL=https://api.x402.celo.org`, `X402_API_KEY`, `X402_PAY_TO`
+- **Agent Vault**: `AGENT_VAULT_API_KEY`, `AGENT_VAULT_API_URL`, `AGENT_VAULT_PROXY_URL`, `AGENT_VAULT_WALLET_ADDRESS`, `AGENT_VAULT_CARD_ID`
+- **VTpass**: `VTPASS_BASE_URL`, `VTPASS_API_KEY`, `VTPASS_PUBLIC_KEY`, `VTPASS_SECRET_KEY`
+- **Tickets**: `TICKETS_PROVIDER`, `TICKETS_API_BASE_URL`, `TICKETS_API_KEY`
+
+### Running Tests
+```bash
+npm test
+```
+
+### Submission Evidence Checklist (Live Mainnet Execution)
+- [ ] Agent Vault protected website sign-in session (`av_cred_*` placeholder, zero raw credentials)
+- [ ] Agent Vault spending-rule refusal + permitted purchase activity IDs
+- [ ] Celo Mainnet x402 v2 settlement tx hash (from Agent Vault wallet)
+- [ ] VTpass airtime/data fulfilment reference
+- [ ] `usebuy.ai` `pay_request` tx hash
+- [ ] Demo clip & public X post tagging `@selfxyz` and `@Celo`

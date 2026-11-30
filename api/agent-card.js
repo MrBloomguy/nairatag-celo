@@ -109,6 +109,36 @@ export default async function handler(req, res) {
         description: 'Receive and send USD₮ / cNGN on Celo Mainnet via Altana session keys and Textile FX.',
         tags: ['payments', 'celo', 'altana', 'usdt', 'cngn'],
       },
+      {
+        id: 'airtime.purchase',
+        name: 'AgentVTU Airtime Purchase',
+        description: 'Purchase Nigerian mobile airtime (MTN, Airtel, Glo, 9mobile) via VTpass, settled via Celo x402 v2 and Agent Vault.',
+        tags: ['vtu', 'airtime', 'vtpass', 'x402', 'agent-vault'],
+      },
+      {
+        id: 'data.purchase',
+        name: 'AgentVTU Data Bundle Purchase',
+        description: 'Purchase Nigerian mobile data bundles via VTpass, settled via Celo x402 v2 and Agent Vault.',
+        tags: ['vtu', 'data', 'vtpass', 'x402', 'agent-vault'],
+      },
+      {
+        id: 'tickets.search',
+        name: 'AgentTickets Event Discovery',
+        description: 'Search live events, ticket categories, and pricing with budget filtering.',
+        tags: ['tickets', 'events', 'discovery'],
+      },
+      {
+        id: 'tickets.reserve',
+        name: 'AgentTickets Inventory Reservation',
+        description: 'Create time-bounded ticket holds before checkout.',
+        tags: ['tickets', 'reservation', 'escrow'],
+      },
+      {
+        id: 'tickets.purchase',
+        name: 'AgentTickets Purchase & Issuance',
+        description: 'Complete event ticket checkout via Agent Vault and Celo x402 v2 with QR ticket delivery.',
+        tags: ['tickets', 'checkout', 'x402', 'agent-vault'],
+      },
     ],
     registrations: agentId != null
       ? [{ agentId: Number(agentId) || agentId, agentRegistry: `eip155:42220:${SELF_REGISTRY_CELO_MAINNET}` }]

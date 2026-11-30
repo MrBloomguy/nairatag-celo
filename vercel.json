@@ -3,6 +3,18 @@
   "outputDirectory": "dist",
   "routes": [
     {
+      "src": "^/api/agent-vault$",
+      "dest": "/api/services-x402?route=agent-vault"
+    },
+    {
+      "src": "^/api/vtu$",
+      "dest": "/api/services-x402?route=vtu"
+    },
+    {
+      "src": "^/api/tickets$",
+      "dest": "/api/services-x402?route=tickets"
+    },
+    {
       "src": "^/api/concordium-agent-card/nairatag$",
       "dest": "/nairatag-agent-card.json"
     },

@@ -22,8 +22,7 @@ import {
 } from './services/agentPointsService.js';
 import { ClipboardCheck as ClipboardCheckIcon } from 'lucide-react';
 import { ChevronsLeftRight as ChevronsLeftRightIcon } from 'lucide-react';
-import { Car as CarIcon } from 'lucide-react';
-import { CookingPot as CookingPotIcon } from 'lucide-react';
+import { Smartphone as SmartphoneIcon } from 'lucide-react';
 import { HandCoins as HandCoinsIcon } from 'lucide-react';
 import { Ticket as TicketIcon } from 'lucide-react';
 import {
@@ -6531,24 +6530,24 @@ function ArcAppShell() {
                     <span className="ref-action-title">Send ₦Tag</span>
                   </button>
 
-                  {/* Card 3: Ride */}
+                  {/* Card 3: AgentVTU */}
                   <button
                     type="button"
                     className="ref-action-card card-ride"
-                    onClick={() => handleSendChatPrompt('Book a ride with ₦ride')}
+                    onClick={() => handleSendChatPrompt('Recharge ₦500 MTN airtime for 08031234567')}
                   >
-                    <div className="ref-action-icon-circle icon-circle-ride"><CarIcon size={16} /></div>
-                    <span className="ref-action-title">₦Ride</span>
+                    <div className="ref-action-icon-circle icon-circle-ride"><SmartphoneIcon size={16} /></div>
+                    <span className="ref-action-title">AgentVTU</span>
                   </button>
 
-                  {/* Card 4: Food */}
+                  {/* Card 4: Tickets */}
                   <button
                     type="button"
                     className="ref-action-card card-food"
-                    onClick={() => handleSendChatPrompt('Order meals with ₦chowdeck')}
+                    onClick={() => handleSendChatPrompt('Find two tickets for an Afrobeats event in Lagos under ₦40,000')}
                   >
-                    <div className="ref-action-icon-circle icon-circle-food"><CookingPotIcon size={16} /></div>
-                    <span className="ref-action-title">₦Food</span>
+                    <div className="ref-action-icon-circle icon-circle-food"><TicketIcon size={16} /></div>
+                    <span className="ref-action-title">Tickets</span>
                   </button>
 
                   {/* Card 5: Rewards */}
